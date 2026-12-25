@@ -173,6 +173,26 @@ var getAnime = {
    document.querySelector("meta[property='og:description']").content = `Unduh, Nonton, & Streaming Anime ${eps.data.episode} resolusi 360p, 480p, 720p, HD, HR format Mp4 dan Mkv lengkap beserta Batch. (Situs ini dibuat dengan OtakuDesu API/Scraper)`;
 
    document.querySelector("iframe").src = eps.data.stream_url;
+   // Pilihan server mirror: kalau player utama gagal tampil,
+   // pengunjung bisa pindah server/resolusi tanpa keluar halaman.
+   fetch("/v1/mirrors/" + eps_slug).then((r) => r.json()).then((j) => {
+    if (j.status != "Ok" || !j.data.length) return;
+    const picker = document.querySelector("#server-picker");
+    const order = (m) => (/mega/i.test(m.server) ? 0 : /odstream/i.test(m.server) ? 1 : 2);
+    const mirrors = [...j.data].sort((a, b) => order(a) - order(b));
+    mirrors.forEach((m, idx) => {
+     const btn = document.createElement("button");
+     btn.className = "btn btn-sm btn-outline" + (idx == 0 ? " btn-primary" : "");
+     btn.innerText = `${m.server} ${m.quality}`;
+     btn.onclick = () => {
+      document.querySelector("iframe").src = m.url;
+      picker.querySelectorAll("button").forEach((b) => b.classList.remove("btn-primary"));
+      btn.classList.add("btn-primary");
+     };
+     picker.appendChild(btn);
+    });
+    document.querySelector("iframe").src = mirrors[0].url;
+   }).catch(() => {});
    let prev = document.querySelector("#prev");
    let next = document.querySelector("#next");
    if (eps.data.has_previous_episode) {
